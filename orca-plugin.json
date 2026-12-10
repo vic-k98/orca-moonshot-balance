@@ -1,0 +1,36 @@
+{
+  "manifestVersion": 2,
+  "id": "moonshot-balance",
+  "name": "Moonshot Balance",
+  "version": "0.1.0",
+  "description": "Shows your Moonshot (Kimi open platform) API balance in Orca's status bar.",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "moonshot-balance",
+        "title": "Moonshot Balance",
+        "icon": "gauge",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "balance",
+        "text": "Moonshot",
+        "icon": "gauge",
+        "tooltip": "Moonshot API balance (open the Moonshot Balance panel to set the API key)"
+      }
+    ]
+  },
+  "capabilities": [
+    { "kind": "storage:own" },
+    { "kind": "secrets:own" }
+  ]
+}
