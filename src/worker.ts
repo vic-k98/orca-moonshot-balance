@@ -1,15 +1,13 @@
-// Polls Moonshot's balance endpoint and mirrors it into a status bar item. The worker stays
-// alive while the plugin is enabled (it owns a status bar item), so a timer is enough.
+// Polls the Kimi open platform balance endpoint and mirrors it into a status bar item. The worker
+// stays alive while the plugin is enabled (it owns a status bar item), so a timer is enough.
 import type { OrcaWorkerApi } from 'orca/worker'
 import type { BalanceState } from './protocol'
 
-const KEY = 'api-key'
 const URL = 'https://api.moonshot.cn/v1/users/me/balance'
-const POLL_MS = 5 * 60 * 1000
 
 export type Balance = { available: number; cash: number | null; voucher: number | null }
 
-/** Pure so worker.test.ts can cover it: Moonshot answers { data: { available_balance, ... } }. */
+/** Pure on purpose. The Kimi open platform answers { data: { available_balance, ... } }. */
 export function parseBalance(body: unknown): Balance {
   const data = (body as { data?: Record<string, unknown> } | null)?.data
   const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
@@ -45,12 +43,12 @@ export default function activate(orca: OrcaWorkerApi): void {
   const publish = async (next: BalanceState): Promise<BalanceState> => {
     state = next
     orca.panels.post('balance.changed', state)
-    const text = state.available !== null ? formatYuan(state.available) : 'Moonshot'
+    const text = state.available !== null ? formatYuan(state.available) : 'Kimi'
     const tooltip = !state.hasKey
-      ? 'Moonshot: set an API key in the Moonshot Balance panel'
+      ? 'Kimi: set the API key in Settings → Plugins'
       : state.error
-        ? `Moonshot: ${state.error}`
-        : `Moonshot balance — cash ${formatYuan(state.cash ?? 0)}, voucher ${formatYuan(state.voucher ?? 0)}`
+        ? `Kimi: ${state.error}`
+        : `Kimi API balance — cash ${formatYuan(state.cash ?? 0)}, voucher ${formatYuan(state.voucher ?? 0)}`
     await orca.host.call('statusBar.update', {
       id: 'balance',
       text,
@@ -61,7 +59,8 @@ export default function activate(orca: OrcaWorkerApi): void {
   }
 
   const refresh = async (): Promise<BalanceState> => {
-    const key = await orca.secrets.get(KEY)
+    const raw = await orca.settings.get('apiKey')
+    const key = typeof raw === 'string' ? raw.trim() : ''
     if (!key) return publish({ ...state, hasKey: false, error: null })
     try {
       const b = await fetchBalance(key)
@@ -74,15 +73,14 @@ export default function activate(orca: OrcaWorkerApi): void {
 
   orca.panels.handle('balance.get', async () => state)
   orca.panels.handle('balance.refresh', refresh)
-  orca.panels.handle('key.save', async ({ key }) => {
-    await orca.secrets.set(KEY, key.trim())
-    return refresh()
-  })
-  orca.panels.handle('key.clear', async () => {
-    await orca.secrets.delete(KEY)
-    return publish({ hasKey: false, available: null, cash: null, voucher: null, updatedAt: null, error: null })
-  })
+  // A changed key (or interval) takes effect at once instead of waiting for the next tick.
+  orca.settings.onDidChange(() => void refresh())
 
-  void refresh()
-  setInterval(() => void refresh(), POLL_MS)
+  const loop = async (): Promise<void> => {
+    await refresh()
+    const m = await orca.settings.get('refreshMinutes')
+    const minutes = typeof m === 'number' && m >= 1 ? m : 5
+    setTimeout(() => void loop(), minutes * 60_000)
+  }
+  void loop()
 }

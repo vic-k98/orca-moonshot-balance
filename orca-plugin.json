@@ -1,9 +1,9 @@
 {
   "manifestVersion": 2,
-  "id": "moonshot-balance",
-  "name": "Moonshot Balance",
-  "version": "0.1.0",
-  "description": "Shows your Moonshot (Kimi open platform) API balance in Orca's status bar.",
+  "id": "kimi-api-balance",
+  "name": "Kimi API Balance",
+  "version": "0.2.0",
+  "description": "Shows your Kimi open platform (Moonshot) API balance in Orca's status bar.",
   "engines": {
     "orca": ">=1.4.248"
   },
@@ -13,8 +13,8 @@
   "contributes": {
     "panels": [
       {
-        "id": "moonshot-balance",
-        "title": "Moonshot Balance",
+        "id": "kimi-api-balance",
+        "title": "Kimi API Balance",
         "icon": "gauge",
         "entry": "src/panel.tsx",
         "ui": "components"
@@ -23,14 +23,32 @@
     "statusBarItems": [
       {
         "id": "balance",
-        "text": "Moonshot",
+        "text": "Kimi",
         "icon": "gauge",
-        "tooltip": "Moonshot API balance (open the Moonshot Balance panel to set the API key)"
+        "tooltip": "Kimi API balance (set the API key in Settings → Plugins)"
+      }
+    ],
+    "settings": [
+      {
+        "key": "apiKey",
+        "title": "Kimi API key",
+        "description": "Kimi open platform (Moonshot) API key, only used to query the balance. Stored as plain text in Orca's settings.",
+        "type": "string",
+        "default": "",
+        "maxLength": 256
+      },
+      {
+        "key": "refreshMinutes",
+        "title": "Refresh interval (minutes)",
+        "type": "integer",
+        "default": 5,
+        "minimum": 1,
+        "maximum": 60
       }
     ]
   },
   "capabilities": [
     { "kind": "storage:own" },
-    { "kind": "secrets:own" }
+    { "kind": "settings:own" }
   ]
 }

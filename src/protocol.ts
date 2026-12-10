@@ -2,7 +2,7 @@
 export {}
 
 export type BalanceState = {
-  /** Whether an API key is stored. The key itself never leaves the worker. */
+  /** Whether an API key is set in Settings. The key itself never leaves the worker. */
   hasKey: boolean
   available: number | null
   cash: number | null
@@ -15,9 +15,6 @@ export type BalanceState = {
 declare module 'orca' {
   interface PluginRequests {
     'balance.get': { output: BalanceState }
-    /** Stores the key (encrypted, in the OS key store) and reads the balance once. */
-    'key.save': { input: { key: string }; output: BalanceState }
-    'key.clear': { output: BalanceState }
     'balance.refresh': { output: BalanceState }
   }
   interface PluginPanelEvents {
